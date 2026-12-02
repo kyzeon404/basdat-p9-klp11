@@ -1,0 +1,55 @@
+name: sim-tugas
+
+# Catatan: berkas seed, roster mahasiswa, dan migrasi angkatan bersifat privat
+# (berisi data pribadi) sehingga tidak disertakan di repositori ini.
+# Untuk mengisi data awal, lihat README bagian "Menyiapkan akun pertama".
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sim-tugas-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sim_tugas}
+      POSTGRES_USER: ${POSTGRES_USER:-simtugas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ubah_password_ini}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./migration_password.sql:/docker-entrypoint-initdb.d/02-migration_password.sql:ro
+      - ./migration_audit.sql:/docker-entrypoint-initdb.d/03-migration_audit.sql:ro
+      - ./migration_optional_fields.sql:/docker-entrypoint-initdb.d/04-migration_optional_fields.sql:ro
+      - ./migration_wajib_ganti_password.sql:/docker-entrypoint-initdb.d/05-migration_wajib_ganti_password.sql:ro
+      - ./migration_class_sync.sql:/docker-entrypoint-initdb.d/06-migration_class_sync.sql:ro
+      - ./migration_class_links.sql:/docker-entrypoint-initdb.d/07-migration_class_links.sql:ro
+      - ./migration_komti.sql:/docker-entrypoint-initdb.d/08-migration_komti.sql:ro
+      - ./migration_semester_3.sql:/docker-entrypoint-initdb.d/09-migration_semester_3.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-simtugas} -d ${POSTGRES_DB:-sim_tugas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    container_name: sim-tugas-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-sim_tugas}
+      DB_USER: ${POSTGRES_USER:-simtugas}
+      DB_PASS: ${POSTGRES_PASSWORD:-ubah_password_ini}
+      DB_SEARCH_PATH: sim_tugas,public
+      CLASS_ICAL_URL: ${CLASS_ICAL_URL:-}
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - uploads_data:/var/www/html/uploads
+
+volumes:
+  db_data:
+  uploads_data:

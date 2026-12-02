@@ -1,0 +1,26 @@
+config.local.php
+uploads/
+.git
+.gitignore
+README.md
+PROMPT_CODEX*.md
+*.log
+
+# Rahasia dan data pribadi tidak boleh ikut masuk image (COPY . menyalin semuanya
+# ke folder web, sehingga file di bawah ini sebelumnya bisa diunduh lewat browser).
+.env
+**/.env
+.env.*
+**/.env.*
+*.sql
+**/*.sql
+*.md
+**/*.md
+*.dump
+**/*.dump
+*.bak
+**/*.bak
+*.zip
+**/*.zip
+docker-compose.yml
+docker-compose.*.yml
